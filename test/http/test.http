@@ -1,0 +1,144 @@
+@baseUrl = http://localhost:3000/api
+
+### =========================================================================
+### 0. AUTENTIKASI (Sesuai AuthController Anda)
+### =========================================================================
+
+### 0B. Login untuk Mendapatkan Access Token
+# @name loginReq
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "ardi@gmail.com",
+  "password": "Ardy123."
+}
+
+### Otomatis mengambil access_token dari response login
+### (Catatan: Jika di auth.service.ts nama field kembaliannya bukan access_token, misal 'token', ganti bagian .access_token di bawah)
+@token = {{loginReq.response.body.access_token}}
+
+### 0C. Cek Profil User yang Sedang Login (Endpoint /auth/getuser)
+GET {{baseUrl}}/auth/getuser
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU2MDExNDEsImV4cCI6MTc5NjIwNTk0MX0.qugmSmgrc_hoqb1km72cCReeYywGlKbyNU4JvabhhNw"}}
+
+### 0D. Tes Role Admin (Endpoint /auth/test - akan 403 Forbidden jika role masih USER)
+GET {{baseUrl}}/auth/test
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU2MDExNDEsImV4cCI6MTc5NjIwNTk0MX0.qugmSmgrc_hoqb1km72cCReeYywGlKbyNU4JvabhhNw"}}
+
+
+### =========================================================================
+### 1. CREATE: DIAGNOSIS LAHAN BARU (TERHUBUNG KE request.user.id)
+### =========================================================================
+
+### 1A. Diagnosis Lengkap (Data Lab + Observasi Lapangan - Sampel TP 3)
+# @name createFullLab
+POST {{baseUrl}}/consultations/diagnose
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU1OTkwMjAsImV4cCI6MTc5NjIwMzgyMH0._g-Dp81H1Wcuj8KYkS-CZ9Sa5Lut4v0WAQ42q5y_5EM"}}
+Content-Type: application/json
+
+{
+  "land_identity": {
+    "land_name": "Lahan Sawah Pesisir TP 3",
+    "location": "Desa Naga Kisar, Pantai Cermin",
+    "area_hectares": 1.5
+  },
+  "physical_environment": {
+    "coastline_distance_meters": 550,
+    "soil_texture": "CLAY_PADDY",
+    "freshwater_source": "ACTIVE_IRRIGATION",
+    "topography": "FLAT",
+    "wind_intensity": "MODERATE"
+  },
+  "land_management": {
+    "soil_amendments": ["NONE"],
+    "conservation_technologies": ["NONE"]
+  },
+  "has_lab_data": true,
+  "chemical_properties": {
+    "ph_h2o": 5.14,
+    "salinity": { "value": 231.1, "unit": "PPT" },
+    "cation_exchange_capacity_me": 21.85,
+    "sodium_na_me": 3.3452,
+    "macronutrients": {
+      "nitrogen_n": { "value": 0.0297, "unit": "PERCENT" },
+      "phosphorus_p": { "value": 0.015, "unit": "PERCENT" },
+      "potassium_k": { "value": 0.1132, "unit": "PERCENT" },
+      "calcium_ca_percent": 0.0395,
+      "magnesium_mg_percent": 0.076
+    }
+  }
+}
+
+### 1B. Diagnosis Tanpa Data Lab (Mode Estimasi Lapangan)
+# @name createFieldOnly
+POST {{baseUrl}}/consultations/diagnose
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU1OTkwMjAsImV4cCI6MTc5NjIwMzgyMH0._g-Dp81H1Wcuj8KYkS-CZ9Sa5Lut4v0WAQ42q5y_5EM"}}
+Content-Type: application/json
+
+{
+  "land_identity": {
+    "land_name": "Lahan Pasir Pantai Blok B",
+    "location": "Pesisir Selatan",
+    "area_hectares": 0.75
+  },
+  "physical_environment": {
+    "coastline_distance_meters": 250,
+    "soil_texture": "COARSE_SAND",
+    "freshwater_source": "SHALLOW_WELL",
+    "well_depth_meters": 6.0,
+    "topography": "FLAT",
+    "wind_intensity": "HIGH"
+  },
+  "land_management": {
+    "soil_amendments": ["NONE"],
+    "conservation_technologies": ["NONE"]
+  },
+  "has_lab_data": false,
+  "chemical_properties": null
+}
+
+
+### =========================================================================
+### 2. READ: HISTORY & DETAIL KONSULTASI MILIK USER
+### =========================================================================
+
+### 2A. Ambil Semua Riwayat Konsultasi User
+GET {{baseUrl}}/consultations/history
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU1OTkwMjAsImV4cCI6MTc5NjIwMzgyMH0._g-Dp81H1Wcuj8KYkS-CZ9Sa5Lut4v0WAQ42q5y_5EM"}}
+
+### Simpan ID konsultasi dari request 1B secara otomatis
+@consultationId = {{createFieldOnly.response.body.data.consultation_id}}
+
+### 2B. Ambil Detail 1 Riwayat Spesifik
+GET {{baseUrl}}/consultations/f24bc864-7030-441c-a47d-4797482c6797
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU1OTkwMjAsImV4cCI6MTc5NjIwMzgyMH0._g-Dp81H1Wcuj8KYkS-CZ9Sa5Lut4v0WAQ42q5y_5EM"}}
+
+
+### =========================================================================
+### 3. UPDATE & RE-DIAGNOSE: SIMULASI PERBAIKAN LAHAN
+### =========================================================================
+
+### 3A. Update data lahan setelah diberi Pupuk Kandang, Lempung, Mulsa & Windbreaker
+PATCH {{baseUrl}}/consultations/b0ba2c34-7566-4faa-84d2-b21ca152b35c
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU1OTkwMjAsImV4cCI6MTc5NjIwMzgyMH0._g-Dp81H1Wcuj8KYkS-CZ9Sa5Lut4v0WAQ42q5y_5EM"}}
+Content-Type: application/json
+
+{
+  "land_identity": {
+    "land_name": "Lahan Pasir Pantai Blok B (Sudah Dikelola)"
+  },
+  "land_management": {
+    "soil_amendments": ["ORGANIC_MANURE", "CLAY_MUD"],
+    "conservation_technologies": ["ORGANIC_MULCH", "WINDBREAKER"]
+  }
+}
+
+
+### =========================================================================
+### 4. DELETE: HAPUS RIWAYAT KONSULTASI
+### =========================================================================
+
+### 4A. Hapus riwayat konsultasi
+DELETE {{baseUrl}}/consultations/b0ba2c34-7566-4faa-84d2-b21ca152b35c
+Authorization: Bearer {{"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjAwZTc2NDkxLTg4MGEtNDE1Yy1iNTE2LTkxOWI1NTRmOWNmMyIsImVtYWlsIjoiYXJkaUBnbWFpbC5jb20iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTU1OTkwMjAsImV4cCI6MTc5NjIwMzgyMH0._g-Dp81H1Wcuj8KYkS-CZ9Sa5Lut4v0WAQ42q5y_5EM"}}
